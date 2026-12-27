@@ -1,7 +1,7 @@
 import BridgeCore
 import Foundation
 
-public let bridgeVersion = "0.5.0"
+public let bridgeVersion = "0.5.1"
 
 public struct EngineOptions {
     public var inMatch = "BCF2000"
@@ -153,6 +153,7 @@ public final class BridgeEngine {
     public func learnSkip() { command("skip") }
     public func learnStop() { queue.async { self.learner.stop() } }
     public func resetMapping() { command("reset") }
+    public func runMotorTest() { command("motortest") }
 
     public func setRowFunction(top: Bool, _ f: ButtonFunction) {
         command("\(top ? "row1" : "row2") \(f.rawValue)")
@@ -225,6 +226,7 @@ public final class BridgeEngine {
           logall             log meters and display messages on/off
           hidemodel on|off   rename the BCF2000 model in CoreMIDI so Logic does not auto-add it
           ports              show MIDI ports
+          motortest          move the motor faders without Logic (two ways of sending)
           help               this overview
           quit               stop
         """)
@@ -258,7 +260,7 @@ public final class BridgeEngine {
                      ?? tr("BCF2000 input NOT found (looking for \"\(options.inMatch)\")", "BCF2000 ingang NIET gevonden (zoek op \"\(options.inMatch)\")"))
         }
         if force || io.bcfOut?.name != hadOut {
-            log.line(io.bcfOut.map { tr("BCF2000 output connected", "BCF2000 uitgang verbonden") + ": \($0.name)" }
+            log.line(io.bcfOut.map { tr("BCF2000 output connected", "BCF2000 uitgang verbonden") + ": \($0.name) [\(MIDIIO.describe($0.ref))]" }
                      ?? tr("BCF2000 output NOT found (looking for \"\(options.outMatch)\")", "BCF2000 uitgang NIET gevonden (zoek op \"\(options.outMatch)\")"))
         }
         emit()
@@ -324,8 +326,39 @@ public final class BridgeEngine {
             log.line("bridge -> BCF   \(shortHex(m))  \(why)  [NOT sent: no BCF2000 output]")
             return
         }
-        io.sendToBCF(m)
-        log.line("bridge -> BCF   \(shortHex(m))  \(why)")
+        let result = io.sendToBCF(m)
+        log.line("bridge -> BCF   \(shortHex(m))  \(why)" + (result == noErr ? "" : "  [SEND FAILED: OSStatus \(result)]"))
+    }
+
+    /// Moves the motor faders without Logic, first with the classic MIDI API, then with the newer one.
+    /// Shows whether messages reach the BCF2000 and which way of sending works on this Mac.
+    private func motorTest() {
+        guard io.bcfOut != nil else {
+            log.line(tr("Motor test: no BCF2000 output found.", "Motortest: geen BCF2000-uitgang gevonden."))
+            return
+        }
+        let steps: [(delay: Double, value: UInt8, eventList: Bool, text: String)] = [
+            (0.0, 127, false, tr("Motor test A (classic MIDI): all faders to the TOP", "Motortest A (klassieke MIDI): alle faders naar BOVEN")),
+            (2.0, 0, false, tr("Motor test A (classic MIDI): all faders to the BOTTOM", "Motortest A (klassieke MIDI): alle faders naar BENEDEN")),
+            (4.0, 64, true, tr("Motor test B (new MIDI API): all faders to the MIDDLE", "Motortest B (nieuwe MIDI-methode): alle faders naar het MIDDEN")),
+            (6.0, 0, true, tr("Motor test B (new MIDI API): all faders to the BOTTOM", "Motortest B (nieuwe MIDI-methode): alle faders naar BENEDEN")),
+        ]
+        log.line("Motortest: BCF out = \(io.bcfOut?.name ?? "-"), \(io.bcfOut.map { MIDIIO.describe($0.ref) } ?? "-")")
+        for step in steps {
+            queue.asyncAfter(deadline: .now() + step.delay) { [self] in
+                log.line(step.text)
+                for (i, f) in settings.faders.enumerated() {
+                    guard let f else { continue }
+                    let m: [UInt8] = [0xB0 | UInt8((f.channel - 1) & 0x0F), UInt8(f.cc & 0x7F), step.value]
+                    let r = io.sendToBCF(m, eventList: step.eventList)
+                    log.line("bridge -> BCF   \(shortHex(m))  Fader \(i + 1) test" + (r == noErr ? "" : "  [SEND FAILED: OSStatus \(r)]"))
+                }
+            }
+        }
+        queue.asyncAfter(deadline: .now() + 7.0) { [self] in
+            log.line(tr("Motor test finished. Did the faders move with A, with B, with both or not at all?",
+                        "Motortest klaar. Bewogen de faders bij A, bij B, bij allebei of helemaal niet?"))
+        }
     }
 
     private func shortHex(_ m: [UInt8]) -> String {
@@ -400,6 +433,8 @@ public final class BridgeEngine {
             log.line("STATUS: faders touched = \(touched.isEmpty ? "none" : touched.joined(separator: ",")), positions = \(router.faders.map { $0.bcfPosition.map(String.init) ?? "-" }.joined(separator: " ")), hidden meter/display messages = \(hiddenCount)")
         case "ports":
             printPorts()
+        case "motortest":
+            motorTest()
         case "logall":
             options.logAll.toggle()
             log.line("Log meters and display messages: \(options.logAll ? "on" : "off")")

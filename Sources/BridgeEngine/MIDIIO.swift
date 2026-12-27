@@ -154,9 +154,51 @@ public final class MIDIIO {
 
     // MARK: Versturen
 
-    func sendToBCF(_ bytes: [UInt8]) {
-        guard let d = bcfOut else { return }
-        withPacketList(bytes) { MIDISend(outPort, d.ref, $0) }
+    /// How messages go to the BCF2000: the classic packet list API or the newer event list API
+    /// (Universal MIDI Packets, MIDI 1.0 protocol). SysEx always uses the classic API.
+    var useEventList = false
+
+    @discardableResult
+    func sendToBCF(_ bytes: [UInt8], eventList: Bool? = nil) -> OSStatus {
+        guard let d = bcfOut else { return -1 }
+        if eventList ?? useEventList, let word = Self.umpWord(bytes) {
+            var list = MIDIEventList()
+            let pkt = MIDIEventListInit(&list, ._1_0)
+            var w = word
+            guard MIDIEventListAdd(&list, MemoryLayout<MIDIEventList>.size, pkt, 0, 1, &w) != nil else { return -2 }
+            return MIDISendEventList(outPort, d.ref, &list)
+        }
+        var status: OSStatus = noErr
+        withPacketList(bytes) { status = MIDISend(outPort, d.ref, $0) }
+        return status
+    }
+
+    /// One MIDI 1.0 channel voice message as a 32-bit Universal MIDI Packet (group 0), or nil.
+    static func umpWord(_ m: [UInt8]) -> UInt32? {
+        guard let s = m.first, s >= 0x80, s < 0xF0 else { return nil }
+        let kind = s & 0xF0
+        let len = (kind == 0xC0 || kind == 0xD0) ? 2 : 3
+        guard m.count == len else { return nil }
+        let d1 = UInt32(m[1] & 0x7F), d2 = len == 3 ? UInt32(m[2] & 0x7F) : 0
+        return 0x2000_0000 | UInt32(s) << 16 | d1 << 8 | d2
+    }
+
+    /// Technical details of an endpoint for the log: offline flag, MIDI protocol, driver, device.
+    static func describe(_ e: MIDIEndpointRef) -> String {
+        var offline: Int32 = 0, proto: Int32 = 0
+        MIDIObjectGetIntegerProperty(e, kMIDIPropertyOffline, &offline)
+        let hasProto = MIDIObjectGetIntegerProperty(e, kMIDIPropertyProtocolID, &proto) == noErr
+        var cf: Unmanaged<CFString>?
+        var driver = "-"
+        if MIDIObjectGetStringProperty(e, kMIDIPropertyDriverOwner, &cf) == noErr, let s = cf?.takeRetainedValue() { driver = s as String }
+        var entity = MIDIEntityRef(), device = MIDIDeviceRef()
+        var deviceText = "-"
+        if MIDIEndpointGetEntity(e, &entity) == noErr, MIDIEntityGetDevice(entity, &device) == noErr {
+            var model: Unmanaged<CFString>?
+            let m = MIDIObjectGetStringProperty(device, kMIDIPropertyModel, &model) == noErr ? (model?.takeRetainedValue() as String? ?? "") : ""
+            deviceText = "\(name(of: device)) (model \(m))"
+        }
+        return "offline=\(offline != 0 ? "yes" : "no"), protocol=\(hasProto ? (proto == 2 ? "MIDI 2.0" : "MIDI 1.0") : "-"), driver=\(driver), device=\(deviceText)"
     }
 
     func sendToLogic(_ bytes: [UInt8]) {

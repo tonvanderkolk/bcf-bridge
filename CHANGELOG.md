@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 - 2026-11-04 (testversie)
+Onderzoek: op een MacBook Pro M5 bewegen de motorfaders niet, terwijl de bridge de berichten wel verstuurt.
+- Knop "Test motorfaders" in het menu en commando `motortest`: beweegt de faders zonder Logic, eerst via de klassieke MIDI-methode (A), daarna via de nieuwe MIDI-methode met Universal MIDI Packets (B)
+- De log meldt het als macOS een bericht naar de BCF2000 weigert (OSStatus)
+- De log toont bij het verbinden technische gegevens van de BCF2000-uitgang (offline, MIDI-protocol, driver, apparaat)
+
 ## 0.5.0 - 2026-11-04
 Eerste openbare release (GitHub, v0.5.0).
 - App tweetalig: Engels standaard, Nederlands als de Mac in het Nederlands staat (of met BCF_BRIDGE_LANG=nl)

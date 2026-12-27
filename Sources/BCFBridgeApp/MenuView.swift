@@ -121,6 +121,7 @@ struct MenuView: View {
 
             HStack {
                 Button(tr("Show log", "Log tonen")) { model.showLogWindow() }
+                Button(tr("Test motor faders", "Test motorfaders")) { model.engine.runMotorTest() }
                 Spacer()
                 Button(tr("Quit BCF Bridge", "BCF Bridge afsluiten")) { NSApp.terminate(nil) }
             }
