@@ -49,3 +49,10 @@
 
 ## Bewust niet
 - Transport (play, stop, record) op de BCF2000: Ton gebruikt hem om te mixen (faders, panning, mute, solo), niet voor transport (besluit 4 november 2026)
+
+## 0.6 BCF2000 via een MIDI-interface
+- [x] MIDI-ingang en -uitgang kiezen in het menu
+- [x] Test met Ton: MacBook Pro M5 met Volt 2, BCF2000 in stand S-4, motorfaders bewegen (28 december 2026)
+- [x] README aangevuld
+- [x] Automation afspelen in Logic via de Volt 2 werkt (28 december 2026)
+- [x] Release v0.6.0 op GitHub (28 december 2026)

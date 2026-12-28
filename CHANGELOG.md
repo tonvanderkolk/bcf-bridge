@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 - 2026-12-28
+- MIDI-ingang en MIDI-uitgang van de BCF2000 zijn te kiezen in het menu. Zo werkt de bridge ook als de BCF2000 via een losse MIDI-interface is aangesloten (BCF2000 in stand S-4). Standaard blijft automatisch via USB
+- De gekozen poorten horen bij de Mac: importeren of herstellen van de mapping verandert ze niet
+- Aanleiding: op een MacBook Pro M5 met macOS 26.7.3 bewegen de motorfaders niet via USB. Op de Mac mini M1 met macOS 15 werken dezelfde BCF2000, kabel en hub wel. Via een Volt 2 bewegen ze op de MacBook ook (getest door Ton)
+- README: uitleg over aansluiten via een MIDI-interface
+
 ## 0.5.1 - 2026-11-04 (testversie)
 Onderzoek: op een MacBook Pro M5 bewegen de motorfaders niet, terwijl de bridge de berichten wel verstuurt.
 - Knop "Test motorfaders" in het menu en commando `motortest`: beweegt de faders zonder Logic, eerst via de klassieke MIDI-methode (A), daarna via de nieuwe MIDI-methode met Universal MIDI Packets (B)

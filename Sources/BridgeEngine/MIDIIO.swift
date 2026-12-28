@@ -128,8 +128,13 @@ public final class MIDIIO {
 
     /// Koppelt (opnieuw) aan de BCF2000. Geeft true terug als er iets veranderd is.
     @discardableResult
-    func connectBCF(inMatch: String, outMatch: String) -> Bool {
+    func connectBCF(inPort chosenIn: String?, outPort chosenOut: String?, inMatch: String, outMatch: String) -> Bool {
         var changed = false
+        // A port chosen by the user must match exactly; automatic looks for part of the name
+        func fits(_ name: String, _ chosen: String?, _ match: String) -> Bool {
+            if let chosen { return name == chosen }
+            return name.localizedCaseInsensitiveContains(match)
+        }
         let srcs = Self.sources().filter { $0.name != Self.virtualName }
         let dsts = Self.destinations().filter { $0.name != Self.virtualName }
 
@@ -141,12 +146,21 @@ public final class MIDIIO {
             bcfOut = nil; changed = true
         }
 
-        if bcfIn == nil, let s = srcs.first(where: { $0.name.localizedCaseInsensitiveContains(inMatch) }) {
+        // Andere poort gekozen: de oude loslaten
+        if let cur = bcfIn, !fits(cur.name, chosenIn, inMatch) {
+            MIDIPortDisconnectSource(inPort, cur.ref)
+            bcfIn = nil; changed = true
+        }
+        if let cur = bcfOut, !fits(cur.name, chosenOut, outMatch) {
+            bcfOut = nil; changed = true
+        }
+
+        if bcfIn == nil, let s = srcs.first(where: { fits($0.name, chosenIn, inMatch) }) {
             if MIDIPortConnectSource(inPort, s.ref, nil) == noErr {
                 bcfIn = s; changed = true
             }
         }
-        if bcfOut == nil, let d = dsts.first(where: { $0.name.localizedCaseInsensitiveContains(outMatch) }) {
+        if bcfOut == nil, let d = dsts.first(where: { fits($0.name, chosenOut, outMatch) }) {
             bcfOut = d; changed = true
         }
         return changed

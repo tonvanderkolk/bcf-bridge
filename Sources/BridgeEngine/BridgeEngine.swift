@@ -1,7 +1,7 @@
 import BridgeCore
 import Foundation
 
-public let bridgeVersion = "0.5.1"
+public let bridgeVersion = "0.6.0"
 
 public struct EngineOptions {
     public var inMatch = "BCF2000"
@@ -17,6 +17,9 @@ public struct EngineStatus {
     public var bcfIn: String?
     public var bcfOut: String?
     public var logicOnline = false
+    /// Names of the available MIDI ports, for the port menus
+    public var inputPorts: [String] = []
+    public var outputPorts: [String] = []
     public var learnPrompt: String?
     public var settings = BridgeSettings()
     public var lastSaved: Date?
@@ -162,6 +165,19 @@ public final class BridgeEngine {
     public func setReleaseMs(_ ms: Int) { command("release \(ms)") }
     public func setHideModelFromLogic(_ on: Bool) { command("hidemodel \(on ? "on" : "off")") }
 
+    /// Chooses the MIDI port of the BCF2000; nil means automatic (USB).
+    public func setInputPort(_ name: String?) { queue.async { self.choosePort(input: true, name) } }
+    public func setOutputPort(_ name: String?) { queue.async { self.choosePort(input: false, name) } }
+
+    private func choosePort(input: Bool, _ name: String?) {
+        if input { settings.inputPort = name } else { settings.outputPort = name }
+        let shown = name ?? tr("automatic (USB)", "automatisch (USB)")
+        saveSettings(input ? tr("BCF2000 input: \(shown)", "BCF2000 ingang: \(shown)")
+                           : tr("BCF2000 output: \(shown)", "BCF2000 uitgang: \(shown)"))
+        reconnect()
+        router.update(settings)
+    }
+
     /// Huidige mapping als JSON-bestand wegschrijven.
     public func exportMapping(to url: URL, completion: @escaping (Error?) -> Void) {
         queue.async {
@@ -183,8 +199,11 @@ public final class BridgeEngine {
         queue.async {
             do {
                 let data = try Data(contentsOf: url)
-                let s = try JSONDecoder().decode(BridgeSettings.self, from: data)
+                var s = try JSONDecoder().decode(BridgeSettings.self, from: data)
                 self.learner.stop()
+                // The MIDI ports belong to this Mac, not to the mapping file
+                s.inputPort = self.settings.inputPort
+                s.outputPort = self.settings.outputPort
                 self.settings = s
                 self.router.update(s)
                 self.savedThisRun = false // altijd een backup van de huidige versie maken
@@ -203,8 +222,15 @@ public final class BridgeEngine {
         status.bcfIn = io.bcfIn?.name
         status.bcfOut = io.bcfOut?.name
         status.logicOnline = handshake.online
+        status.inputPorts = Self.unique(MIDIIO.sources())
+        status.outputPorts = Self.unique(MIDIIO.destinations())
         status.settings = settings
         onStatus?(status)
+    }
+
+    private static func unique(_ ports: [Endpoint]) -> [String] {
+        var seen = Set<String>()
+        return ports.map(\.name).filter { $0 != MIDIIO.virtualName && seen.insert($0).inserted }
     }
 
     // MARK: Overzichten
@@ -252,16 +278,16 @@ public final class BridgeEngine {
     private func reconnect() {
         let hadIn = io.bcfIn?.name, hadOut = io.bcfOut?.name
         applyModelName()
-        io.connectBCF(inMatch: options.inMatch, outMatch: options.outMatch)
+        io.connectBCF(inPort: settings.inputPort, outPort: settings.outputPort, inMatch: options.inMatch, outMatch: options.outMatch)
         let force = firstConnect
         firstConnect = false
         if force || io.bcfIn?.name != hadIn {
             log.line(io.bcfIn.map { tr("BCF2000 input connected", "BCF2000 ingang verbonden") + ": \($0.name)" }
-                     ?? tr("BCF2000 input NOT found (looking for \"\(options.inMatch)\")", "BCF2000 ingang NIET gevonden (zoek op \"\(options.inMatch)\")"))
+                     ?? tr("BCF2000 input NOT found (looking for \"\(settings.inputPort ?? options.inMatch)\")", "BCF2000 ingang NIET gevonden (zoek op \"\(settings.inputPort ?? options.inMatch)\")"))
         }
         if force || io.bcfOut?.name != hadOut {
             log.line(io.bcfOut.map { tr("BCF2000 output connected", "BCF2000 uitgang verbonden") + ": \($0.name) [\(MIDIIO.describe($0.ref))]" }
-                     ?? tr("BCF2000 output NOT found (looking for \"\(options.outMatch)\")", "BCF2000 uitgang NIET gevonden (zoek op \"\(options.outMatch)\")"))
+                     ?? tr("BCF2000 output NOT found (looking for \"\(settings.outputPort ?? options.outMatch)\")", "BCF2000 uitgang NIET gevonden (zoek op \"\(settings.outputPort ?? options.outMatch)\")"))
         }
         emit()
     }
@@ -413,6 +439,8 @@ public final class BridgeEngine {
             var fresh = BridgeSettings()
             fresh.touchReleaseMs = settings.touchReleaseMs
             fresh.hideModelFromLogic = settings.hideModelFromLogic
+            fresh.inputPort = settings.inputPort
+            fresh.outputPort = settings.outputPort
             settings = fresh
             router.update(settings)
             saveSettings(tr("Mapping reset to the default (previous version kept as \(BridgeSettings.backup.lastPathComponent))", "Mapping teruggezet naar de standaard (vorige versie bewaard als \(BridgeSettings.backup.lastPathComponent))"))

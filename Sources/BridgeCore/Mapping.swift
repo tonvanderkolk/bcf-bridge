@@ -224,6 +224,10 @@ public struct BridgeSettings: Codable, Equatable {
     public var encoderIdleMs = 300
     /// Rename the BCF2000 model in CoreMIDI so Logic does not auto-add it as a control surface
     public var hideModelFromLogic = true
+    /// Exact MIDI port names chosen by the user, or nil for automatic (USB port with "BCF2000" in its name).
+    /// Used when the BCF2000 is connected through a separate MIDI interface.
+    public var inputPort: String?
+    public var outputPort: String?
 
     /// Standaard: BCF2000 fabriekspreset 1 (faders CC 81-88, encoders CC 1-8, knoprijen CC 65-72 en 73-80,
     /// vier knoppen rechtsonder CC 89-92). Bevestigd met Tons BCF2000 op 4 november 2026.
@@ -244,7 +248,7 @@ public struct BridgeSettings: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case version, faders, encoders, encoderPush, topRow, bottomRow, topRowFunction, bottomRowFunction
-        case nav, transport, touchReleaseMs, encoderIdleMs, hideModelFromLogic, fader1
+        case nav, transport, touchReleaseMs, encoderIdleMs, hideModelFromLogic, inputPort, outputPort, fader1
     }
 
     public init(from decoder: Decoder) throws {
@@ -268,6 +272,8 @@ public struct BridgeSettings: Codable, Equatable {
         touchReleaseMs = (try? c.decodeIfPresent(Int.self, forKey: .touchReleaseMs)) ?? touchReleaseMs
         encoderIdleMs = (try? c.decodeIfPresent(Int.self, forKey: .encoderIdleMs)) ?? encoderIdleMs
         hideModelFromLogic = (try? c.decodeIfPresent(Bool.self, forKey: .hideModelFromLogic)) ?? hideModelFromLogic
+        inputPort = try? c.decodeIfPresent(String.self, forKey: .inputPort)
+        outputPort = try? c.decodeIfPresent(String.self, forKey: .outputPort)
         version = 2
     }
 
@@ -286,6 +292,8 @@ public struct BridgeSettings: Codable, Equatable {
         try c.encode(touchReleaseMs, forKey: .touchReleaseMs)
         try c.encode(encoderIdleMs, forKey: .encoderIdleMs)
         try c.encode(hideModelFromLogic, forKey: .hideModelFromLogic)
+        try c.encodeIfPresent(inputPort, forKey: .inputPort)
+        try c.encodeIfPresent(outputPort, forKey: .outputPort)
     }
 
     // MARK: Per leerdoel lezen en schrijven

@@ -28,6 +28,19 @@ struct MenuView: View {
 
     private var settings: BridgeSettings { model.status.settings }
 
+    /// "Automatic" finds the BCF2000 on USB; the other choices are for a separate MIDI interface.
+    private func portPicker(_ chosen: String?, _ ports: [String], _ set: @escaping (String?) -> Void) -> some View {
+        Picker("", selection: Binding(get: { chosen }, set: set)) {
+            Text(tr("Automatic (USB)", "Automatisch (USB)")).tag(String?.none)
+            ForEach(ports, id: \.self) { Text($0).tag(String?.some($0)) }
+            if let chosen, !ports.contains(chosen) {
+                Text(chosen + tr(" (not connected)", " (niet aangesloten)")).tag(String?.some(chosen))
+            }
+        }
+        .labelsHidden()
+        .frame(width: 170)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -87,6 +100,14 @@ struct MenuView: View {
                     Stepper("\(settings.touchReleaseMs) ms",
                             value: Binding(get: { settings.touchReleaseMs }, set: { model.setReleaseMs($0) }),
                             in: 100...2000, step: 50)
+                }
+                GridRow {
+                    Text(tr("BCF2000 input", "BCF2000 ingang"))
+                    portPicker(settings.inputPort, model.status.inputPorts) { model.engine.setInputPort($0) }
+                }
+                GridRow {
+                    Text(tr("BCF2000 output", "BCF2000 uitgang"))
+                    portPicker(settings.outputPort, model.status.outputPorts) { model.engine.setOutputPort($0) }
                 }
             }
 

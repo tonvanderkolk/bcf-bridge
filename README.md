@@ -27,7 +27,7 @@ The BCF2000 has a built-in Logic Control emulation, but in recent versions of Lo
 
 - A Mac with macOS 13 or later (tested on macOS 15, Apple Silicon)
 - Logic Pro
-- Behringer BCF2000 connected via USB, in USB mode **U-1** (the default) with a preset that sends CC messages, for example factory preset 1
+- Behringer BCF2000 connected via USB in mode **U-1** (or through a MIDI interface, see below), with a preset that sends CC messages, for example factory preset 1
 
 ## Install
 
@@ -50,6 +50,17 @@ The BCF2000 has a built-in Logic Control emulation, but in recent versions of Lo
 5. Set both **Output Port** and **Input Port** of the Mackie Control to **BCF Bridge**.
 6. The Logic dot in the BCF Bridge menu turns green.
 
+## Connect through a MIDI interface instead of USB
+
+Use this if the BCF2000 buttons work over USB but the motor faders do not move. We saw this on a MacBook Pro M5 with macOS 26.7.3, while the same BCF2000, cable and hub worked on a Mac mini M1 with macOS 15. The cause is unknown. Connecting through a MIDI interface (tested with a Universal Audio Volt 2) solved it. Requires BCF Bridge 0.6.0 or later.
+
+1. Connect **MIDI OUT** of the interface to **MIDI IN** of the BCF2000, and **OUT A** of the BCF2000 to **MIDI IN** of the interface. Unplug the USB cable of the BCF2000.
+2. Put the BCF2000 in stand-alone mode **S-4**: hold **EDIT** and press **STORE**, turn the first encoder until the display shows S-4, then press **EXIT**.
+3. In the BCF Bridge menu, choose your interface under **BCF2000 input** and **BCF2000 output**.
+4. Click **Test motor faders**. All faders should move.
+
+To go back to USB, set the BCF2000 to **U-1** and choose **Automatic (USB)** for both ports.
+
 ## Default mapping
 
 Based on BCF2000 factory preset 1:
@@ -67,6 +78,7 @@ Different preset? Use **Learn all** in the menu, or **Show mapping** to relearn 
 
 ## Troubleshooting
 
+- **Buttons work but the motor faders do not move:** click **Test motor faders** in the menu. If nothing moves, try another USB port or [connect through a MIDI interface](#connect-through-a-midi-interface-instead-of-usb).
 - **Faders jump back:** increase **Release fader after** in the menu, for example to 600 ms.
 - **Logic shows extra BCF2000 or "Mackie Control #2" surfaces:** delete them in Control Surfaces > Setup. Keep "Keep Logic from adding the BCF2000" turned on in the menu, and start BCF Bridge before Logic.
 - **Something else:** click **Show log** (it shows every MIDI message in both directions, see [screenshot](docs/screenshots/log.png)) and **Copy log** and include it in an issue. Log files are in `~/Library/Logs/BCF Bridge` and are kept for 14 days.
@@ -86,7 +98,7 @@ scripts/build-app.sh release              # build a zip for distribution in buil
 
 ## Status
 
-This is a hobby project, made for and tested with one BCF2000, one Mac and Logic Pro. It works well for mixing: faders, pan, mute, solo, bank. There are no transport controls on purpose. Issues and pull requests are welcome, but support is best effort.
+This is a hobby project, made for and tested with one BCF2000, two Macs and Logic Pro. It works well for mixing: faders, pan, mute, solo, bank. There are no transport controls on purpose. Issues and pull requests are welcome, but support is best effort.
 
 Development notes (in Dutch) are in [PROJECT.md](PROJECT.md), [ROADMAP.md](ROADMAP.md), [CHANGELOG.md](CHANGELOG.md) and [docs/dev](docs/dev).
 

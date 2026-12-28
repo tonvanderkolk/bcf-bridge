@@ -184,6 +184,11 @@ enum SelfTest {
         } else {
             expect(false, "save and reload")
         }
+        expect(t.inputPort == nil && t.outputPort == nil, "MIDI ports are automatic by default")
+        var p = t
+        p.inputPort = "Volt 2"; p.outputPort = "Volt 2"
+        let pBack = (try? JSONEncoder().encode(p)).flatMap { try? JSONDecoder().decode(BridgeSettings.self, from: $0) }
+        expect(pBack == p, "chosen MIDI ports are saved and reloaded")
         let roundTrip = BridgeSettings.allTargets.allSatisfy {
             LearnTarget.parse($0.command.split(separator: " ").map(String.init)) == $0
         }
