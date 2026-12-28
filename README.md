@@ -25,7 +25,7 @@ The BCF2000 has a built-in Logic Control emulation, but in recent versions of Lo
 
 ## Requirements
 
-- A Mac with macOS 13 or later (tested on macOS 15, Apple Silicon)
+- A Mac with macOS 13 or later (tested on macOS 15 and 26 with Apple Silicon; Intel Macs are supported but not tested)
 - Logic Pro
 - Behringer BCF2000 connected via USB in mode **U-1** (or through a MIDI interface, see below), with a preset that sends CC messages, for example factory preset 1
 
@@ -33,11 +33,7 @@ The BCF2000 has a built-in Logic Control emulation, but in recent versions of Lo
 
 1. Download `BCF-Bridge-x.y.z.zip` from [Releases](../../releases) and unzip it.
 2. Move **BCF Bridge.app** to your Applications folder.
-3. Open it. The app is not notarized by Apple, so macOS will block it the first time. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to the message about BCF Bridge.
-   Alternatively, run this once in Terminal:
-   ```bash
-   xattr -dr com.apple.quarantine "/Applications/BCF Bridge.app"
-   ```
+3. Open it. The app is signed and notarized by Apple. macOS only asks once whether you want to open an app from the internet: click **Open**.
 4. A slider icon appears in the menu bar. Click it: the BCF2000 should show a green dot.
 5. Turn on **Launch at login** so the bridge is always running before Logic starts.
 

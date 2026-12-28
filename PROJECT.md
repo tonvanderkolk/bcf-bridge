@@ -1,6 +1,6 @@
 # BCF Bridge
 
-Versie: 0.6.0
+Versie: 0.6.1
 
 Kleine macOS-tool die een Behringer BCF2000 laat werken als Mackie Control-oppervlak in Logic Pro. De BCF2000 draait in gewone CC-modus (U-1) en de bridge vertaalt in beide richtingen tussen die CC-berichten en het Mackie Control-protocol. Logic praat alleen met de virtuele MIDI-poort "BCF Bridge".
 
@@ -39,7 +39,7 @@ Mijlpaal 2: command line-tool die alle kanalen vertaalt. Getest in Logic op 4 no
 
 - Swift Package (alleen Command Line Tools nodig, geen Xcode)
 - CoreMIDI
-- macOS 13 of nieuwer, Apple Silicon
+- macOS 13 of nieuwer, Apple Silicon en Intel (Intel niet getest)
 
 ## Structuur
 

@@ -2,7 +2,7 @@
 # Bouwt "BCF Bridge.app" in de map build/.
 # Met "install" erachter wordt de app ook naar /Applications gekopieerd en gestart:
 #   scripts/build-app.sh install
-# Met "release" komt er een zip voor GitHub Releases in build/:
+# Met "release" wordt de app door Apple genotariseerd en komt er een zip voor GitHub Releases in build/:
 #   scripts/build-app.sh release
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -11,11 +11,17 @@ VERSION=$(cat VERSION)
 APP="build/BCF Bridge.app"
 
 echo "BCF Bridge $VERSION bouwen..."
-swift build -c release --product BCFBridgeApp
+# Apart bouwen voor Apple-chips en Intel, daarna samenvoegen tot één app
+BINARIES=()
+for ARCH in arm64 x86_64; do
+    ARGS=(-c release --product BCFBridgeApp --triple "$ARCH-apple-macosx13.0" --scratch-path ".build/$ARCH")
+    swift build "${ARGS[@]}"
+    BINARIES+=("$(swift build "${ARGS[@]}" --show-bin-path)/BCFBridgeApp")
+done
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/BCFBridgeApp "$APP/Contents/MacOS/BCF Bridge"
+lipo -create "${BINARIES[@]}" -output "$APP/Contents/MacOS/BCF Bridge"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
@@ -40,8 +46,16 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Ad-hoc ondertekenen, nodig voor Apple Silicon en voor starten bij inloggen
-codesign --force --sign - "$APP"
+# Ondertekenen met het Developer ID-certificaat uit de sleutelhanger. Zonder certificaat (anderen die
+# zelf bouwen) ad hoc; dat is genoeg voor de eigen Mac.
+SIGN_IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)}"
+if [[ -n "$SIGN_IDENTITY" ]]; then
+    codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+else
+    [[ "${1:-}" != "release" ]] || { echo "Geen Developer ID-certificaat gevonden, release gestopt."; exit 1; }
+    codesign --force --sign - "$APP"
+fi
+codesign --verify --strict "$APP"
 echo "Klaar: $APP"
 
 if [[ "${1:-}" == "install" ]]; then
@@ -59,6 +73,12 @@ fi
 if [[ "${1:-}" == "release" ]]; then
     ZIP="build/BCF-Bridge-$VERSION.zip"
     rm -f "$ZIP"
+    # Laten controleren door Apple, het bewijs in de app zetten en pas daarna de definitieve zip maken
+    ditto -c -k --keepParent "$APP" "$ZIP"
+    xcrun notarytool submit "$ZIP" --keychain-profile "${NOTARY_PROFILE:-roughstart}" --wait
+    rm -f "$ZIP"
+    xcrun stapler staple "$APP"
+    spctl -a -vv -t exec "$APP"
     ditto -c -k --keepParent "$APP" "$ZIP"
     echo "Release-zip: $ZIP"
 fi

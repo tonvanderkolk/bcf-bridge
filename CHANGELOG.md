@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 - 2026-12-28
+- App ondertekend met Developer ID en genotariseerd door Apple: macOS blokkeert hem niet meer bij de eerste keer openen
+- Download werkt nu ook op Intel-Macs (niet getest)
+- Bouwscript: `release` ondertekent, notariseert en controleert de app
+- README: installatie-uitleg ingekort
+
 ## 0.6.0 - 2026-12-28
 - MIDI-ingang en MIDI-uitgang van de BCF2000 zijn te kiezen in het menu. Zo werkt de bridge ook als de BCF2000 via een losse MIDI-interface is aangesloten (BCF2000 in stand S-4). Standaard blijft automatisch via USB
 - De gekozen poorten horen bij de Mac: importeren of herstellen van de mapping verandert ze niet

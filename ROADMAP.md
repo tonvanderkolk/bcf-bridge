@@ -41,7 +41,7 @@
 - [x] Ton controleert README en app, screenshots toegevoegd
 - [x] Repository openbaar en release v0.5.0 gepubliceerd (4 november 2026)
 - [ ] Commentaar in de code naar het Engels
-- [ ] Eventueel: Apple Developer ID en notarisatie, zodat de app zonder waarschuwing opent
+- [x] Apple Developer ID en notarisatie, zodat de app opent zonder blokkade (0.6.1, 28 december 2026)
 
 ## Later
 - [ ] Onderzoeken of een eigen BCF2000-preset faders als 14-bit Pitch Bend kan sturen
