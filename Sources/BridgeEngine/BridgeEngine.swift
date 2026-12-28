@@ -1,7 +1,7 @@
 import BridgeCore
 import Foundation
 
-public let bridgeVersion = "0.6.1"
+public let bridgeVersion = "0.6.2"
 
 public struct EngineOptions {
     public var inMatch = "BCF2000"

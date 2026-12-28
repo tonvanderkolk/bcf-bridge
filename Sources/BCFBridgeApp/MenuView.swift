@@ -128,7 +128,7 @@ struct MenuView: View {
             }
             HStack {
                 Button(tr("Show mapping", "Mapping bekijken")) { model.showMappingWindow() }
-                Button(tr("Reset to default", "Standaardmapping herstellen")) { model.confirmReset() }
+                Button(tr("Reset to default", "Standaard herstellen")) { model.confirmReset() }
             }
 
             Toggle(tr("Launch at login", "Starten bij inloggen"), isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
@@ -142,9 +142,9 @@ struct MenuView: View {
 
             HStack {
                 Button(tr("Show log", "Log tonen")) { model.showLogWindow() }
-                Button(tr("Test motor faders", "Test motorfaders")) { model.engine.runMotorTest() }
+                Button(tr("Test motors", "Test motoren")) { model.engine.runMotorTest() }
                 Spacer()
-                Button(tr("Quit BCF Bridge", "BCF Bridge afsluiten")) { NSApp.terminate(nil) }
+                Button(tr("Quit", "Stop")) { NSApp.terminate(nil) }
             }
         }
         .padding(14)

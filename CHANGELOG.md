@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2 - 2026-12-28
+- Knopteksten in het menu ingekort, zodat ze niet meer worden afgekapt (Engels en Nederlands)
+- README en afbeelding van het menu bijgewerkt
+
 ## 0.6.1 - 2026-12-28
 - App ondertekend met Developer ID en genotariseerd door Apple: macOS blokkeert hem niet meer bij de eerste keer openen
 - Download werkt nu ook op Intel-Macs (niet getest)
