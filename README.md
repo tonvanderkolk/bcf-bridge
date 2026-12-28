@@ -7,7 +7,7 @@ BCF Bridge is a small macOS menu bar app. The BCF2000 runs in its plain CC mode 
 <img src="docs/icon.png" width="128" alt="BCF Bridge icon">
 
 <p>
-  <img src="docs/screenshots/menu.png" width="320" alt="BCF Bridge menu">
+  <img src="docs/screenshots/menu.png" width="320" alt="BCF Bridge menu, with the BCF2000 connected through a Volt 2 MIDI interface">
   <img src="docs/screenshots/mapping.png" width="420" alt="Mapping window with Learn buttons">
 </p>
 
